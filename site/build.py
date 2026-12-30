@@ -92,7 +92,7 @@ page('index.html', '時間分割処理', f'''
 <p>待っているあいだ、マイコンは空いています。その時間に、ほかの仕事が動きます。</p></div>
 <pre tabindex="0"><code>{E(HERO)}</code></pre></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>教科書</h2><p>前の半分は使い方、後ろの半分は中のしくみです。練習問題と答えもあります。</p>{toc("kyokasho.html")}</div></section>
-<section class="band y"><div class="in saku"><div><h2>作例: ラーメンタイマー</h2><p style="margin:0">同じ部品のまま、押した回数が分の数になるタイマーです。できあがりはチャルメラでお知らせします。</p></div><a class="btn main" href="ramen.html">動かしてみる</a></div></section>
+<section class="band y"><div class="in saku"><div><h2>作例: ラーメンタイマー</h2><p style="margin:0">同じ部品のまま、押した回数が分の数になるタイマーです（1 分から 6 分まで）。できあがりはチャルメラでお知らせします。</p></div><a class="btn main" href="ramen.html">動かしてみる</a></div></section>
 <section class="band"><div class="in two"><div><h2>つなぎ方</h2>{md("""| 足 | つなぐもの |
 |---|---|
 | 7、20 | VCC（7 と 8 の間に 0.1µF） |
@@ -111,7 +111,7 @@ CUP = '''<svg class="cup" viewBox="0 0 250 190" role="img" aria-label="カップ
 rh, rtoc, rrest = load(R / 'ramen/教科書.md', 'ramen-kyokasho.html', 10)
 page('ramen.html', 'ラーメンタイマー', f'''
 <header class="band y"><div class="in"><!--nav--><div class="hero"><div><h1>ラーメンタイマー</h1>
-<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つ。押した回数が、そのまま分の数になります。できあがりはチャルメラでお知らせします。</p>
+<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つ。押した回数が、そのまま分の数になります。1 分から 6 分まで選べます。できあがりはチャルメラでお知らせします。</p>
 <div class="go"><a class="btn main" href="ramen-kyokasho.html">教科書を読む</a><a class="btn" href="ramen-code.html">プログラムを見る</a></div>{CUP}</div>
 <div>{SVG}<div class="ctl"><button type="button" id="press">ボタンを押す</button><button type="button" id="fast" aria-pressed="false">60 倍はやく</button></div>
 <p class="now"><b id="st">休み</b><span id="nt">ボタンを押すと始まります</span></p></div></div></div></header>
@@ -119,7 +119,7 @@ page('ramen.html', 'ラーメンタイマー', f'''
 |---|---|
 | 続けて 2 回押す | 2 分 |
 | 続けて 3 回押す | 3 分 |
-| 続けて 6 回押す | 6 分（ここまで） |
+| 続けて 6 回押す | 6 分（これがいちばん長い時間） |
 | 動いているときに 1 秒押しつづける | 取り消し |
 | チャルメラ中に押す | 音が止まる |
 
