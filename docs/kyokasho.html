@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>時間分割処理の教科書</title><link rel="stylesheet" href="style.css"></head><body>
+<header class="band y"><div class="in"><nav><a href="index.html">はじめ</a><a href="kyokasho.html" aria-current=page>教科書</a><a href="code.html">プログラム</a></nav><h1>時間分割処理の教科書</h1><ul class="toc"><li><a href="#k1">1. 同時に動かしたい</a></li><li><a href="#k2">2. 仕事の書き方</a></li><li><a href="#k3">3. 3 つの仕事</a></li><li><a href="#k4">4. 仕事を起こす・止める</a></li><li><a href="#k5">5. 仕事を足す</a></li><li><a href="#k6">6. 守ること</a></li><li><a href="#k7">7. 中のしくみ 1: 時計</a></li><li><a href="#k8">8. 中のしくみ 2: 表と順番</a></li><li><a href="#k9">9. 練習問題</a></li><li><a href="#k10">10. 練習の答え</a></li><li><a href="#k11">11. もっと知りたい人へ</a></li></ul></div></header><main class="band"><article class="book">
+<p>1 つのマイコンで、いくつもの仕事を同時に動かす方法を学びます。前の半分は「使い方」、後ろの半分は「中のしくみ」です。使い方だけ読んでも、もう作れます。</p>
+<h2 id="k1">1. 同時に動かしたい</h2>
+<p>LED を点滅させながら、ボタンも見たい。でも、こう書くとうまくいきません。</p>
+<pre tabindex="0"><code>for (;;) {
+    LED を反対にする
+    _delay_ms(500);      /* 0.5 秒、ここで止まる */
+    ボタンを見る
+}</code></pre>
+<p><code>_delay_ms(500)</code> のあいだ、マイコンは止まっています。その間に押したボタンは、気づいてもらえません。</p>
+<p>料理でたとえます。</p>
+<div class="scroll"><table><thead><tr><th></th><th>カップめんを待つ 3 分間</th></tr></thead><tbody><tr><td><code>_delay_ms</code></td><td>ふたをじっと見て、何もしない</td></tr><tr><td>時間分割処理</td><td>タイマーをかけて、その間に皿を洗う</td></tr></tbody></table></div>
+<p>タイマーをかけて、鳴ったらもどる。これをマイコンにさせます。</p>
+<h2 id="k2">2. 仕事の書き方</h2>
+<p>仕事は、関数 1 つで書きます。LED の点滅は、これで全部です。</p>
+<pre tabindex="0"><code>static uint16_t blink(void)
+{
+    PINB = _BV(LED);     /* LED を反対にする */
+    return 500;          /* 500 ミリ秒後に、また呼んで */
+}</code></pre>
+<p>決まりは 1 つだけです。<strong>少し働いて、「次は何ミリ秒後」を返す。</strong></p>
+<div class="scroll"><table><thead><tr><th>返す数</th><th>意味</th></tr></thead><tbody><tr><td><code>return 500;</code></td><td>500 ミリ秒後に、また呼んで</td></tr><tr><td><code>return 5;</code></td><td>5 ミリ秒後に、また呼んで</td></tr><tr><td><code>return STOP;</code></td><td>寝ます。だれかが起こすまで呼ばないで</td></tr></tbody></table></div>
+<p>返せる数は 1 から 30000 まで（30 秒まで）です。</p>
+<h2 id="k3">3. 3 つの仕事</h2>
+<p><code>main.c</code> には、仕事が 3 つ入っています。</p>
+<div class="scroll"><table><thead><tr><th>仕事</th><th>すること</th><th>返す数</th></tr></thead><tbody><tr><td><code>blink</code></td><td>LED を反対にする</td><td>500</td></tr><tr><td><code>watch_button</code></td><td>ボタンを見る</td><td>5</td></tr><tr><td><code>beep</code></td><td>スピーカーの足を反対にする</td><td>1。100 回で STOP</td></tr></tbody></table></div>
+<p>時間の流れにすると、こうなります。</p>
+<pre tabindex="0"><code> ミリ秒        0    5    10   15  …  500
+ blink         ■                      ■
+ watch_button  ■    ■    ■    ■   …  ■
+ beep                          ■■■■…（押されたときだけ）</code></pre>
+<p>■ のところだけ働きます。すき間はみんな空いているので、3 つ同時に動いているように見えます。時間を細かく分けて使うので、<strong>時間分割</strong>といいます。</p>
+<h2 id="k4">4. 仕事を起こす・止める</h2>
+<p>ふだん <code>beep</code> は寝ています。ボタンが押されたら、<code>watch_button</code> が起こします。</p>
+<pre tabindex="0"><code>start_job(BEEP);         /* beep を起こす */
+stop_job(BLINK);         /* blink を止める */</code></pre>
+<p><code>watch_button</code> は、鳴らし方を知りません。「起きて」と言うだけです。だから、音を変えたいときは <code>beep</code> だけを直せばすみます。</p>
+<h3>ボタンは 4 回見る</h3>
+<p>ボタンは押した瞬間に、ON と OFF を細かくくり返します（<strong>チャタリング</strong>といいます）。1 回だけ見て決めると、1 回押したのに何回も鳴ることがあります。</p>
+<p>そこで 5 ミリ秒ごとに見て、見た結果を 0 と 1 で並べておきます。</p>
+<pre tabindex="0"><code> 離れている     0 0 0 0 0
+ 押した         0 0 0 0 1
+                0 0 0 1 1
+                0 0 1 1 1
+ 4 回続いた     0 1 1 1 1   ← ここで 1 度だけ beep を起こす
+ 押したまま     1 1 1 1 1   ← もう起こさない</code></pre>
+<p>「0 のあとに 1 が 4 つ」になるのは、1 回押すごとに 1 度だけです。</p>
+<h2 id="k5">5. 仕事を足す</h2>
+<p>仕事を足すのは、3 か所に書くだけです。例として、15 番の足（PB1）の LED を 0.3 秒ごとに光らせます。</p>
+<p><strong>(1) 名前を足す</strong></p>
+<pre tabindex="0"><code>static uint16_t blink2(void);
+
+enum { BLINK, WATCH_BUTTON, BEEP, BLINK2, JOBS };</code></pre>
+<p><strong>(2) 表に足す</strong></p>
+<pre tabindex="0"><code>    [BLINK2]       = { blink2,       true,  0 },</code></pre>
+<p><code>true</code> は「はじめから起きている」、<code>false</code> は「はじめは寝ている」です。</p>
+<p><strong>(3) 関数を書く</strong></p>
+<pre tabindex="0"><code>static uint16_t blink2(void)
+{
+    PINB = _BV(PB1);
+    return 300;
+}</code></pre>
+<p>新しい足を使うので、<code>main</code> で出力にするのも忘れずに。</p>
+<pre tabindex="0"><code>    DDRB  = _BV(LED) | _BV(SPEAKER) | _BV(PB1);</code></pre>
+<p><strong>前からある 3 つの仕事は、1 行も直していません。</strong> ここが、この方法のいちばん良いところです。</p>
+<h2 id="k6">6. 守ること</h2>
+<p>仕事は、順番に 1 つずつ動きます。1 つが長いと、みんなが待たされます。</p>
+<div class="scroll"><table><thead><tr><th>だめ</th><th>かわりに</th></tr></thead><tbody><tr><td>仕事の中で <code>_delay_ms</code> で待つ</td><td><code>return</code> で時間を返す</td></tr><tr><td>仕事の中でずっとくり返す</td><td>1 回分だけ働いて <code>return</code> する</td></tr><tr><td>1 ミリ秒より長く働く</td><td>小さく分けて、何回かに分ける</td></tr></tbody></table></div>
+<p>ためしに、<code>blink</code> に <code>_delay_ms(30)</code> を入れて、鳴っているときに重ねてみました（シミュレーター）。</p>
+<div class="scroll"><table><thead><tr><th></th><th>LED</th><th>音</th></tr></thead><tbody><tr><td>ふつう</td><td>0.5 秒ごと</td><td>きれいに鳴る</td></tr><tr><td>30 ミリ秒止まる仕事を入れた</td><td>0.5 秒ごと</td><td><strong>途中で約 30 ミリ秒とぎれる</strong></td></tr></tbody></table></div>
+<p>次の回まで覚えておきたい数には、<code>static</code> をつけます。つけないと、呼ばれるたびに忘れます。</p>
+<p>ここまでが使い方です。</p>
+<h2 id="k7">7. 中のしくみ 1: 時計</h2>
+<p>ここからは、中をのぞきます。</p>
+<p>まず、1 ミリ秒ごとに 1 つ進む時計を作ります。</p>
+<pre tabindex="0"><code>ISR(TIMER1_COMPA_vect)
+{
+    clock_ms++;
+}</code></pre>
+<p><code>ISR</code> は<strong>割り込み</strong>です。1 ミリ秒たつと、マイコンは今の仕事をちょっと止めて、ここを動かし、すぐもどります。中でするのは、時計を 1 つ進めることだけです。</p>
+<p>1 ミリ秒は、クロックの数で決めます。</p>
+<pre tabindex="0"><code>OCR1A = F_CPU / 1000 - 1;</code></pre>
+<div class="scroll"><table><thead><tr><th>クロック</th><th>1 ミリ秒に数える数</th></tr></thead><tbody><tr><td>1MHz（買ったときのまま）</td><td>1,000</td></tr><tr><td>8MHz</td><td>8,000</td></tr><tr><td>16MHz</td><td>16,000</td></tr></tbody></table></div>
+<p>1 を引くのは、0 から数えるからです。0 から 999 までで、1,000 回になります。</p>
+<h2 id="k8">8. 中のしくみ 2: 表と順番</h2>
+<p>仕事は、表に並んでいます。</p>
+<div class="scroll"><table><thead><tr><th>仕事</th><th>起きているか（<code>awake</code>）</th><th>次に呼ぶ時刻（<code>due</code>）</th></tr></thead><tbody><tr><td><code>blink</code></td><td>はい</td><td>1500</td></tr><tr><td><code>watch_button</code></td><td>はい</td><td>1205</td></tr><tr><td><code>beep</code></td><td>いいえ</td><td>—</td></tr></tbody></table></div>
+<p><code>main</code> は、これをずっとくり返します。</p>
+<pre tabindex="0"><code> 1. 時計を見る
+ 2. 表を上から見て、時刻が来ている仕事を呼ぶ
+ 3. 返ってきた数を足して、次の時刻を書く
+ 4. 時計が進むまで眠る</code></pre>
+<p>たとえば <code>blink</code> が時刻 1500 に呼ばれて 500 を返すと、次は 1500 + 500 = 2000 です。</p>
+<p>「今の時刻」ではなく「予定の時刻」に足すのがコツです。呼ばれるのが少し遅れても、次は予定どおりにもどります。</p>
+<h3>時計が一周しても大丈夫</h3>
+<p><code>clock_ms</code> は 65535 の次に 0 へもどります。約 65 秒で一周です。そのまま大きさを比べると、一周したときにまちがえます。</p>
+<p>そこで、引き算をします。</p>
+<pre tabindex="0"><code>(int16_t)(now - j-&gt;due) &lt; 0      /* 答えがマイナスなら、まだ早い */</code></pre>
+<p>時計の針と同じです。今が 11 時で予定が 1 時なら、数は 1 の方が小さいけれど、予定は 2 時間先だと分かります。シミュレーターで一周させて、LED の間隔が変わらないことを確かめました。</p>
+<h3>眠る</h3>
+<p>することがなければ、次の 1 ミリ秒まで眠って、電気を節約します。タイマーは動いているので、すぐ起きられます。</p>
+<h2 id="k9">9. 練習問題</h2>
+<ol><li>LED を 0.2 秒ごとに反対にする。</li><li>音を半分の高さ（250Hz）にする。長さは 0.1 秒のまま。</li><li>5 章のとおりに、LED をもう 1 つ足す。</li><li>ボタンを押すたびに、LED の点滅を止めたり、始めたりする。</li></ol>
+<h2 id="k10">10. 練習の答え</h2>
+<h3>答え 1</h3>
+<p><code>blink</code> の返す数を変えます。</p>
+<pre tabindex="0"><code>    return 200;</code></pre>
+<h3>答え 2</h3>
+<p><code>beep</code> を次のように直します。間を 2 倍にして、回数を半分にします。</p>
+<pre tabindex="0"><code>static uint16_t beep(void)
+{
+    static uint8_t left = 50;
+
+    PINB = _BV(SPEAKER);
+    if (--left)
+        return 2;
+    left = 50;
+    return STOP;
+}</code></pre>
+<h3>答え 3</h3>
+<p>5 章の (1)〜(3) と、<code>main</code> の 1 行です。15 番の足と GND の間に、330Ω と LED をつなぎます。</p>
+<h3>答え 4</h3>
+<p><code>watch_button</code> の <code>start_job(BEEP);</code> のところを、次のように直します。</p>
+<pre tabindex="0"><code>    if ((history &amp; 0b11111) == 0b01111) {
+        start_job(BEEP);
+        if (jobs[BLINK].awake)
+            stop_job(BLINK);
+        else
+            start_job(BLINK);
+    }</code></pre>
+<p>LED は、点いたまま止まることも、消えたまま止まることもあります。</p>
+<h2 id="k11">11. もっと知りたい人へ</h2>
+<p>順番に呼ぶだけで、途中の横取りをしないので、しくみは小さくなります。この例は、全部で 498 バイトです。</p>
+<p>FreeRTOS のような大きなリアルタイム OS は、ふつう、急ぐ仕事が来ると今の仕事を途中で止めて切りかえます。そのかわり、仕事ごとにメモリ（スタック）が要り、しくみも大きくなります。</p>
+<p>「タイマーで数えて、仕事を順番に呼ぶ」という考え方は、大湯健介さんの RTOS「USO（ユーソ）」で学びました。USO のページ（okgnz.web.fc2.com/uso2）には、充電器やデータロガーなどの例がたくさんあります。この教科書とプログラムは、新しく書いたものです。</p></article></main>
+<footer class="band y"><div class="in">「タイマーで数えて、仕事を順番に呼ぶ」という考え方は、大湯健介さんの RTOS <a href="https://okgnz.web.fc2.com/uso2/index.htm">USO</a> で学びました。プログラムと教科書は、新しく書いたものです。<br>MIT ライセンス。自由に使えます。使って起きたことの責任は負いません。<a href="https://github.com/kaorumaemura/jikan-bunkatsu">GitHub</a><br>作った人: kaorumaemura。AI の Claude Code といっしょに作りました。</div></footer>
+</body></html>

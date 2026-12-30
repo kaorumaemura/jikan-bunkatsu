@@ -1,0 +1,4 @@
+*.elf
+*.hex
+sim-run
+__pycache__/
