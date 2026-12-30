@@ -37,7 +37,7 @@ def md(text):
     return '\n'.join(o)
 
 def page(name, title, body, js=''):
-    nav = ''.join(f'<a href="{u}"{" aria-current=page" if u == name else ""}>{t}</a>' for u, t in [('index.html', 'はじめ'), ('kyokasho.html', '教科書'), ('code.html', 'プログラム')])
+    nav = ''.join(f'<a href="{u}"{" aria-current=page" if u == name or name.startswith("ramen") and u == "ramen.html" else ""}>{t}</a>' for u, t in [('index.html', 'はじめ'), ('kyokasho.html', '教科書'), ('code.html', 'プログラム'), ('ramen.html', '作例: ラーメンタイマー')])
     (OUT / name).write_text(f'''<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title}</title><link rel="stylesheet" href="style.css"></head><body>
@@ -67,12 +67,14 @@ SVG = f'''<svg viewBox="60 0 540 430" role="img" aria-label="ATmega168P に LED�
 <text x="{px(14) - 82}" y="406" font-size="18" font-weight="700" fill="#17150c" text-anchor="middle">圧電スピーカー</text></svg>'''
 SVG = SVG.replace(pins, f'<rect x="78" y="168" width="486" height="84" rx="5" fill="#26262a"/><path d="M78 198a12 12 0 0 1 0 24z" fill="#4a4a50"/><circle cx="92" cy="234" r="4" fill="#55555c"/>{pins}')
 
-book = (R / '教科書.md').read_text()
-ch = re.findall(r'^## (\d+)\. (.*)$', book, re.M); assert len(ch) == 11
-body = md(re.sub(r'\| 章 \| 内容 \|\n(\|.*\n)+', '', book).replace('# 小さな', '# 小さな', 1))
-h1, rest = body.split('</h1>', 1)
-toc = lambda p: '<ul class="toc">' + ''.join(f'<li><a href="{p}#k{n}">{n}. {inline(t)}</a></li>' for n, t in ch) + '</ul>'
+def load(path, page_, count):
+    """教科書を読んで、(見出し, 目次を作る関数, 本文) を返す"""
+    book = path.read_text(); ch = re.findall(r'^## (\d+)\. (.*)$', book, re.M); assert len(ch) == count, len(ch)
+    h1, rest = md(re.sub(r'\| 章 \| 内容 \|\n(\|.*\n)+', '', book)).split('</h1>', 1)
+    toc = lambda p: '<ul class="toc">' + ''.join(f'<li><a href="{p}#k{n}">{n}. {inline(t)}</a></li>' for n, t in ch) + '</ul>'
+    return h1, toc, rest
 
+h1, toc, rest = load(R / '教科書.md', 'kyokasho.html', 11)
 HERO = """static uint16_t blink(void)
 {
     PINB = _BV(LED);     /* LED を反対にする */
@@ -90,7 +92,8 @@ page('index.html', '時間分割処理', f'''
 <p>待っているあいだ、マイコンは空いています。その時間に、ほかの仕事が動きます。</p></div>
 <pre tabindex="0"><code>{E(HERO)}</code></pre></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>教科書</h2><p>前の半分は使い方、後ろの半分は中のしくみです。練習問題と答えもあります。</p>{toc("kyokasho.html")}</div></section>
-<section class="band" style="padding-top:0"><div class="in two"><div><h2>つなぎ方</h2>{md("""| 足 | つなぐもの |
+<section class="band y"><div class="in saku"><div><h2>作例: ラーメンタイマー</h2><p style="margin:0">同じ部品のまま、3 分・4 分・5 分のタイマーになります。できあがりはチャルメラでお知らせします。</p></div><a class="btn main" href="ramen.html">動かしてみる</a></div></section>
+<section class="band"><div class="in two"><div><h2>つなぎ方</h2>{md("""| 足 | つなぐもの |
 |---|---|
 | 7、20 | VCC（7 と 8 の間に 0.1µF） |
 | 8、22 | GND |
@@ -101,6 +104,31 @@ page('index.html', '時間分割処理', f'''
 <div><h2>確かめたこと</h2>{md((R / 'site/kakunin.md').read_text())}</div></div></section></main>''', '<script src="app.js"></script>')
 page('kyokasho.html', '時間分割処理の教科書', f'<header class="band y"><div class="in"><!--nav-->{h1}</h1>{toc("")}</div></header><main class="band"><article class="book">{rest}</article></main>')
 page('code.html', '時間分割処理のプログラム', f'<header class="band y"><div class="in"><!--nav--><h1>プログラム（main.c）</h1><p>このファイル 1 つで全部です。後ろの 3 つの関数が「仕事」です。</p><a class="btn main" href="main.c" download>main.c を保存する</a></div></header><main class="band"><div class="in"><pre tabindex="0"><code>{E((R / "main.c").read_text())}</code></pre></div></main>')
+
+CUP = '''<svg class="cup" viewBox="0 0 250 190" role="img" aria-label="カップラーメン"><path d="M40 62h170l-22 118a10 10 0 0 1-10 8H72a10 10 0 0 1-10-8z" fill="#d2261b"/><path d="M160 62h50l-22 118a10 10 0 0 1-10 8h-32z" fill="#a81a12"/><path d="M47 98h156l-6 32H53z" fill="#fff"/><path d="M152 98h51l-6 32h-49z" fill="#e6e0cf"/><text x="123" y="122" text-anchor="middle" font-size="23" font-weight="700" fill="#17150c">ラーメン</text>
+<g id="men" style="display:none"><ellipse cx="125" cy="62" rx="85" ry="17" fill="#7a3b12"/><path d="M62 62q12-12 24 0t24 0 24 0 24 0 24 0M72 70q12-9 24 0t24 0 24 0 24 0" fill="none" stroke="#ffe59a" stroke-width="6" stroke-linecap="round"/><circle cx="160" cy="58" r="11" fill="#fff"/><circle cx="160" cy="58" r="5" fill="#ff9d3b"/><path d="M95 38q-10-12 0-22M125 34q-10-13 0-26M155 38q-10-12 0-22" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+<g id="lid"><ellipse cx="125" cy="62" rx="89" ry="18" fill="#17150c"/><ellipse cx="125" cy="59" rx="89" ry="18" fill="#fff"/><ellipse cx="125" cy="59" rx="70" ry="12" fill="none" stroke="#d2261b" stroke-width="4"/></g></svg>'''
+rh, rtoc, rrest = load(R / 'ramen/教科書.md', 'ramen-kyokasho.html', 10)
+page('ramen.html', 'ラーメンタイマー', f'''
+<header class="band y"><div class="in"><!--nav--><div class="hero"><div><h1>ラーメンタイマー</h1>
+<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つ。3 分・4 分・5 分を選べて、できあがりはチャルメラでお知らせします。</p>
+<div class="go"><a class="btn main" href="ramen-kyokasho.html">教科書を読む</a><a class="btn" href="ramen-code.html">プログラムを見る</a></div>{CUP}</div>
+<div>{SVG}<div class="ctl"><button type="button" id="press">ボタンを押す</button><button type="button" id="fast" aria-pressed="false">60 倍はやく</button></div>
+<p class="now"><b id="st">休み</b><span id="nt">ボタンを押すと始まります</span></p></div></div></div></header>
+<main><section class="band"><div class="in two"><div><h2>使い方</h2>{md("""| 操作 | 動き |
+|---|---|
+| 1 回押す | 3 分 |
+| 続けて 2 回押す | 4 分 |
+| 続けて 3 回押す | 5 分 |
+| 動いているときに 1 秒押しつづける | 取り消し |
+| チャルメラ中に押す | 音が止まる |
+
+決まると、「ピッ」が分の数だけ鳴ります。動いているあいだは、LED が残りの分の数だけ光ります。""")}</div>
+<div><h2>確かめたこと</h2>{md((R / "site/ramen-kakunin.md").read_text())}</div></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>ラーメンタイマーの教科書</h2><p>つなぎ方、ボタン 1 つで 3 通りを選ぶ方法、チャルメラの楽譜、電池の節約まで。練習問題と答えもあります。</p>{rtoc("ramen-kyokasho.html")}</div></section></main>''', '<script src="ramen.js"></script>')
+page('ramen-kyokasho.html', 'ラーメンタイマーの教科書', f'<header class="band y"><div class="in"><!--nav-->{rh}</h1>{rtoc("")}</div></header><main class="band"><article class="book">{rrest}</article></main>')
+page('ramen-code.html', 'ラーメンタイマーのプログラム', f'<header class="band y"><div class="in"><!--nav--><h1>ラーメンタイマーのプログラム</h1><p>このファイル 1 つで全部です。</p><a class="btn main" href="ramen-main.c" download="main.c">main.c を保存する</a></div></header><main class="band"><div class="in"><pre tabindex="0"><code>{E((R / "ramen/main.c").read_text())}</code></pre></div></main>')
+shutil.copy(R / 'ramen/main.c', OUT / 'ramen-main.c'); shutil.copy(R / 'site/ramen.js', OUT)
 for f in (R / 'site/style.css', R / 'site/app.js', R / 'main.c'): shutil.copy(f, OUT)
 for f in OUT.glob('*.html'):   # リンク切れを調べる
     for u in re.findall(r'(?:href|src)="([^"]+)"', f.read_text()):

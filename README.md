@@ -35,6 +35,12 @@ Arduino に HIDaspx で書くと、ブートローダーが消えます。`make 
 - シミュレーター: ATmega168P（1・8MHz）と 328P（16MHz）
 - Arduino の基板は、実機ではまだ試していない
 
+## 作例: ラーメンタイマー（`ramen/`）
+
+同じ部品のまま、3 分・4 分・5 分のタイマーになります。ATmega168P（内蔵 1MHz）用、1334 バイト。
+[動くページ](https://kaorumaemura.github.io/jikan-bunkatsu/ramen.html)、[教科書](ramen/教科書.md)。`ramen` フォルダで `make sim`・`make flash`。
+シミュレーターで確認ずみ。実機は書き込みまで（動きはまだ確かめていない）。
+
 ## お礼
 
 「タイマーで数えて、仕事を順番に呼ぶ」という考え方は、大湯健介さんの RTOS [USO](https://okgnz.web.fc2.com/uso2/index.htm) で学びました。プログラムと教科書は、新しく書いたものです。

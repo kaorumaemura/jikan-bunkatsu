@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ラーメンタイマーの教科書</title><link rel="stylesheet" href="style.css"></head><body>
+<header class="band y"><div class="in"><nav><a href="index.html">はじめ</a><a href="kyokasho.html">教科書</a><a href="code.html">プログラム</a><a href="ramen.html" aria-current=page>作例: ラーメンタイマー</a></nav><h1>ラーメンタイマーの教科書</h1><ul class="toc"><li><a href="#k1">1. できあがるもの</a></li><li><a href="#k2">2. つなぎ方と書き込み方</a></li><li><a href="#k3">3. 5 つの仕事</a></li><li><a href="#k4">4. 4 つの場面</a></li><li><a href="#k5">5. 何回押したかを数える</a></li><li><a href="#k6">6. 音を鳴らす</a></li><li><a href="#k7">7. 眠って電池を節約する</a></li><li><a href="#k8">8. 3 分が合わないとき</a></li><li><a href="#k9">9. 練習問題</a></li><li><a href="#k10">10. 練習の答え</a></li></ul></div></header><main class="band"><article class="book">
+<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つで、3 分・4 分・5 分のタイマーを作ります。「時間分割処理」を使った作例です。先に時間分割処理の教科書の 1〜4 章を読むと、分かりやすくなります。</p>
+<h2 id="k1">1. できあがるもの</h2>
+<div class="scroll"><table><thead><tr><th>操作</th><th>動き</th></tr></thead><tbody><tr><td>1 回押す</td><td>3 分</td></tr><tr><td>続けて 2 回押す</td><td>4 分</td></tr><tr><td>続けて 3 回押す</td><td>5 分</td></tr><tr><td>動いているときに 1 秒押しつづける</td><td>取り消し（ピーー）</td></tr><tr><td>チャルメラが鳴っているときに押す</td><td>音が止まる</td></tr></tbody></table></div>
+<p>0.6 秒押さないと、時間が決まります。決まると「ピッ」が分の数だけ鳴ります。3 分なら 3 回です。耳で分かるので、画面はいりません。</p>
+<p>動いているあいだは、LED が<strong>残りの分の数だけ</strong>光って、2 秒休みます。</p>
+<div class="scroll"><table><thead><tr><th>残り</th><th>LED</th></tr></thead><tbody><tr><td>2 分より多い</td><td>3 回光る</td></tr><tr><td>1 分より多い、2 分まで</td><td>2 回光る</td></tr><tr><td>1 分まで</td><td>1 回光る</td></tr></tbody></table></div>
+<h2 id="k2">2. つなぎ方と書き込み方</h2>
+<div class="scroll"><table><thead><tr><th>足</th><th>つなぐもの</th></tr></thead><tbody><tr><td>7、20</td><td>VCC（7 と 8 の間に 0.1µF）</td></tr><tr><td>8、22</td><td>GND</td></tr><tr><td>1</td><td>10kΩ を通して VCC</td></tr><tr><td>19</td><td>330Ω と LED を通して GND</td></tr><tr><td>4</td><td>ボタンを通して GND</td></tr><tr><td>14</td><td>圧電スピーカーを通して GND</td></tr></tbody></table></div>
+<p><code>ramen</code> フォルダで、次を実行します。書き込み器は HIDaspx です。</p>
+<pre tabindex="0"><code>make sim
+make flash</code></pre>
+<p><code>make sim</code> は、PC の中で試します。待ち時間を飛ばすので、3 分のタイマーもすぐ終わります。<code>make test-flash</code> は、1 分を 1 秒にして書き込みます。3 秒でチャルメラが鳴るので、すぐ試せます。</p>
+<h2 id="k3">3. 5 つの仕事</h2>
+<div class="scroll"><table><thead><tr><th>仕事</th><th>すること</th><th>返す数</th></tr></thead><tbody><tr><td><code>watch_button</code></td><td>ボタンを見る</td><td>5</td></tr><tr><td><code>decide</code></td><td>0.6 秒たったら時間を決める</td><td>1 回で STOP</td></tr><tr><td><code>count_down</code></td><td>残りの秒を 1 減らす</td><td>1000</td></tr><tr><td><code>show_left</code></td><td>残りの分だけ LED を光らせる</td><td>50、250、2000</td></tr><tr><td><code>play</code></td><td>音を 1 つずつ鳴らす</td><td>音の長さ</td></tr></tbody></table></div>
+<p>どの仕事も、ほかの仕事を待ちません。だから、LED が光っているときでもボタンに気づき、秒も数え続けます。</p>
+<p><code>count_down</code> は、これだけです。</p>
+<pre tabindex="0"><code>static uint16_t count_down(void)
+{
+    if (--left_s)
+        return 1000;             /* 1 秒後に、また呼んで */
+    state = ALARM;
+    stop_job(SHOW_LEFT);
+    start_tune(CHARUMERA, 3);    /* チャルメラを 3 回 */
+    return STOP;
+}</code></pre>
+<h2 id="k4">4. 4 つの場面</h2>
+<p>ボタンは 1 つなのに、意味は 4 つあります。同じ「押す」でも、<strong>今がどの場面か</strong>で意味を変えます。</p>
+<div class="scroll"><table><thead><tr><th>場面（<code>state</code>）</th><th>押すと</th><th>1 秒押しつづけると</th></tr></thead><tbody><tr><td><code>IDLE</code> 休み</td><td>3 分を選ぶ</td><td>—</td></tr><tr><td><code>CHOOSE</code> 選んでいる</td><td>1 分ふやす（5 分まで）</td><td>—</td></tr><tr><td><code>RUN</code> 動いている</td><td>何もしない</td><td>取り消し</td></tr><tr><td><code>ALARM</code> 鳴っている</td><td>音を止める</td><td>—</td></tr></tbody></table></div>
+<pre tabindex="0"><code>   IDLE ---押す---&gt; CHOOSE ---0.6 秒---&gt; RUN ---時間---&gt; ALARM
+    ^                                     |               |
+    +------------- 1 秒押しつづける ------+               |
+    +------------- 押す・鳴り終わる ----------------------+</code></pre>
+<p><code>RUN</code> のときに 1 回押しても、何もしません。台所でうっかり触っても、タイマーが止まらないようにするためです。</p>
+<h2 id="k5">5. 何回押したかを数える</h2>
+<p>押されるたびに、<code>decide</code> を「0.6 秒後」に起こします。</p>
+<pre tabindex="0"><code>start_job(DECIDE, CLICK_MS);</code></pre>
+<p>0.6 秒たつ前にまた押されると、同じ命令で<strong>予定が後ろにずれます</strong>。押すのをやめると 0.6 秒たって、<code>decide</code> が 1 度だけ動きます。</p>
+<p>時間は、<code>decide</code> が動いた時ではなく、<strong>最後に押した時</strong>から数えます。だから、最初の 1 秒は 0.4 秒後にします。</p>
+<pre tabindex="0"><code>start_job(COUNT_DOWN, 1000 - CLICK_MS);</code></pre>
+<h2 id="k6">6. 音を鳴らす</h2>
+<h3>高さ</h3>
+<p>スピーカーの足を 0 と 1 に速く変えると、音になります。4032Hz なら、1 秒に 8064 回です。1 ミリ秒の時計では間に合わないので、もう 1 つのタイマー（Timer2）を使います。</p>
+<pre tabindex="0"><code>ISR(TIMER2_COMPA_vect) { PINB = _BV(SPEAKER); }</code></pre>
+<p><code>PINB</code> に 1 を書くと、その足が反対になります。</p>
+<p>圧電スピーカーには、よく鳴る高さがあります。使ったものは 4000Hz のあたりです。そこで、ドレミを高いところに置きました。</p>
+<h3>楽譜</h3>
+<p>チャルメラは、高さと長さの表です。長さは 10 ミリ秒単位なので、25 は 0.25 秒です。</p>
+<pre tabindex="0"><code>static const note_t CHARUMERA[] PROGMEM = {
+    { DO, 25 }, { RE, 25 }, { MI, 50 }, { RE, 25 }, { DO, 25 }, { REST, 100 },
+    { DO, 25 }, { RE, 25 }, { MI, 25 }, { RE, 25 }, { DO, 25 }, { RE, 100 },
+    { REST, 100 }, { 0, 0 }
+};</code></pre>
+<p><code>play</code> は、音を 1 つ鳴らして、その長さを返します。次に呼ばれたら、次の音です。表を書きかえるだけで、好きな曲になります。</p>
+<p><code>PROGMEM</code> は「プログラムの場所に置いて」という印です。このマイコンのメモリ（RAM）は 1024 バイトしかないので、変わらない表は入れません。</p>
+<h2 id="k7">7. 眠って電池を節約する</h2>
+<p>眠り方は 2 つあります。</p>
+<div class="scroll"><table><thead><tr><th></th><th>いつ</th><th>時計</th><th>起きるきっかけ</th></tr></thead><tbody><tr><td>浅い眠り</td><td>タイマーが動いている間</td><td>動く</td><td>1 ミリ秒ごと</td></tr><tr><td>深い眠り</td><td>使っていないとき</td><td><strong>止まる</strong></td><td>ボタン</td></tr></tbody></table></div>
+<p>起きている仕事が 1 つもなくなったら、深く眠ります。深い眠りでは、電気をほとんど使いません。どのくらい減るかは、この作例ではまだ測っていません。</p>
+<p>ボタンの足が変わると、割り込みで起きます。そこで <code>watch_button</code> を起こし、ふつうに動きだします。</p>
+<h2 id="k8">8. 3 分が合わないとき</h2>
+<p>このマイコンの中の時計は、水晶ほど正確ではありません。買ったときのままだと、10% くらいずれることもあります。3 分なら 18 秒です。</p>
+<p>ストップウォッチで測って、直せます。</p>
+<ol><li>3 分のタイマーを動かして、本当は何秒だったか測る</li><li>1000 × 180 ÷ 測った秒 を計算する</li><li><code>main.c</code> の <code>MS_CLOCKS</code> を、その数にする</li></ol>
+<p>たとえば 186 秒かかったら、1000 × 180 ÷ 186 で、約 968 です。</p>
+<pre tabindex="0"><code>#define MS_CLOCKS 968</code></pre>
+<p>チップごとに少しずつちがうので、作るたびに測ります。</p>
+<h2 id="k9">9. 練習問題</h2>
+<ol><li>取り消しの長押しを、2 秒にする。</li><li>チャルメラを「ピピピピ、休み」に変える。</li><li>LED を、残りの分ではなく、1 秒に 1 回光らせる。</li></ol>
+<h2 id="k10">10. 練習の答え</h2>
+<h3>答え 1</h3>
+<pre tabindex="0"><code>#define HOLD_MS  2000</code></pre>
+<h3>答え 2</h3>
+<p><code>CHARUMERA</code> の表を書きかえます。</p>
+<pre tabindex="0"><code>static const note_t CHARUMERA[] PROGMEM = {
+    { MI, 8 }, { REST, 8 }, { MI, 8 }, { REST, 8 }, { MI, 8 }, { REST, 8 },
+    { MI, 8 }, { REST, 60 }, { 0, 0 }
+};</code></pre>
+<h3>答え 3</h3>
+<p><code>show_left</code> を短くします。</p>
+<pre tabindex="0"><code>static uint16_t show_left(void)
+{
+    if (PORTB &amp; _BV(LED)) {
+        PORTB &amp;= ~_BV(LED);
+        return 950;
+    }
+    PORTB |= _BV(LED);
+    return 50;
+}</code></pre></article></main>
+<footer class="band y"><div class="in">「タイマーで数えて、仕事を順番に呼ぶ」という考え方は、大湯健介さんの RTOS <a href="https://okgnz.web.fc2.com/uso2/index.htm">USO</a> で学びました。プログラムと教科書は、新しく書いたものです。<br>MIT ライセンス。自由に使えます。使って起きたことの責任は負いません。<a href="https://github.com/kaorumaemura/jikan-bunkatsu">GitHub</a><br>作った人: kaorumaemura。AI の Claude Code といっしょに作りました。</div></footer>
+</body></html>
