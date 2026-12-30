@@ -92,7 +92,7 @@ page('index.html', '時間分割処理', f'''
 <p>待っているあいだ、マイコンは空いています。その時間に、ほかの仕事が動きます。</p></div>
 <pre tabindex="0"><code>{E(HERO)}</code></pre></div></section>
 <section class="band" style="padding-top:0"><div class="in"><h2>教科書</h2><p>前の半分は使い方、後ろの半分は中のしくみです。練習問題と答えもあります。</p>{toc("kyokasho.html")}</div></section>
-<section class="band y"><div class="in saku"><div><h2>作例: ラーメンタイマー</h2><p style="margin:0">同じ部品のまま、3 分・4 分・5 分のタイマーになります。できあがりはチャルメラでお知らせします。</p></div><a class="btn main" href="ramen.html">動かしてみる</a></div></section>
+<section class="band y"><div class="in saku"><div><h2>作例: ラーメンタイマー</h2><p style="margin:0">同じ部品のまま、押した回数が分の数になるタイマーです。できあがりはチャルメラでお知らせします。</p></div><a class="btn main" href="ramen.html">動かしてみる</a></div></section>
 <section class="band"><div class="in two"><div><h2>つなぎ方</h2>{md("""| 足 | つなぐもの |
 |---|---|
 | 7、20 | VCC（7 と 8 の間に 0.1µF） |
@@ -111,21 +111,21 @@ CUP = '''<svg class="cup" viewBox="0 0 250 190" role="img" aria-label="カップ
 rh, rtoc, rrest = load(R / 'ramen/教科書.md', 'ramen-kyokasho.html', 10)
 page('ramen.html', 'ラーメンタイマー', f'''
 <header class="band y"><div class="in"><!--nav--><div class="hero"><div><h1>ラーメンタイマー</h1>
-<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つ。3 分・4 分・5 分を選べて、できあがりはチャルメラでお知らせします。</p>
+<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つ。押した回数が、そのまま分の数になります。できあがりはチャルメラでお知らせします。</p>
 <div class="go"><a class="btn main" href="ramen-kyokasho.html">教科書を読む</a><a class="btn" href="ramen-code.html">プログラムを見る</a></div>{CUP}</div>
 <div>{SVG}<div class="ctl"><button type="button" id="press">ボタンを押す</button><button type="button" id="fast" aria-pressed="false">60 倍はやく</button></div>
 <p class="now"><b id="st">休み</b><span id="nt">ボタンを押すと始まります</span></p></div></div></div></header>
 <main><section class="band"><div class="in two"><div><h2>使い方</h2>{md("""| 操作 | 動き |
 |---|---|
-| 1 回押す | 3 分 |
-| 続けて 2 回押す | 4 分 |
-| 続けて 3 回押す | 5 分 |
+| 続けて 2 回押す | 2 分 |
+| 続けて 3 回押す | 3 分 |
+| 続けて 6 回押す | 6 分（ここまで） |
 | 動いているときに 1 秒押しつづける | 取り消し |
 | チャルメラ中に押す | 音が止まる |
 
 決まると、「ピッ」が分の数だけ鳴ります。動いているあいだは、LED が残りの分の数だけ光ります。""")}</div>
 <div><h2>確かめたこと</h2>{md((R / "site/ramen-kakunin.md").read_text())}</div></div></section>
-<section class="band" style="padding-top:0"><div class="in"><h2>ラーメンタイマーの教科書</h2><p>つなぎ方、ボタン 1 つで 3 通りを選ぶ方法、チャルメラの楽譜、電池の節約まで。練習問題と答えもあります。</p>{rtoc("ramen-kyokasho.html")}</div></section></main>''', '<script src="ramen.js"></script>')
+<section class="band" style="padding-top:0"><div class="in"><h2>ラーメンタイマーの教科書</h2><p>つなぎ方、ボタン 1 つで時間を選ぶ方法、チャルメラの楽譜、電池の節約まで。練習問題と答えもあります。</p>{rtoc("ramen-kyokasho.html")}</div></section></main>''', '<script src="ramen.js"></script>')
 page('ramen-kyokasho.html', 'ラーメンタイマーの教科書', f'<header class="band y"><div class="in"><!--nav-->{rh}</h1>{rtoc("")}</div></header><main class="band"><article class="book">{rrest}</article></main>')
 page('ramen-code.html', 'ラーメンタイマーのプログラム', f'<header class="band y"><div class="in"><!--nav--><h1>ラーメンタイマーのプログラム</h1><p>このファイル 1 つで全部です。</p><a class="btn main" href="ramen-main.c" download="main.c">main.c を保存する</a></div></header><main class="band"><div class="in"><pre tabindex="0"><code>{E((R / "ramen/main.c").read_text())}</code></pre></div></main>')
 shutil.copy(R / 'ramen/main.c', OUT / 'ramen-main.c'); shutil.copy(R / 'site/ramen.js', OUT)

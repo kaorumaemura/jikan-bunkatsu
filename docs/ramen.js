@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const BUTTON = 0, DECIDE = 1, COUNT = 2, SHOW = 3, PLAY = 4;
 const DO = 3165, RE = 3521, MI = 4032;
-const PIPS = [[MI, 80], [0, 170], [MI, 80], [0, 170], [MI, 80], [0, 170], [MI, 80], [0, 170], [MI, 80]];
+const PIP = [[MI, 80], [0, 170]];
 const LONG = [[MI, 600]];
 const CHARU = [[DO, 250], [RE, 250], [MI, 500], [RE, 250], [DO, 250], [0, 1000], [DO, 250], [RE, 250], [MI, 250], [RE, 250], [DO, 250], [RE, 1000], [0, 1000]];
 let clock = 0, down = false, hist = 0, held = 0, state = 'IDLE', min = 0, left = 0, flashes = 0, led = false, tone = 0, tune, note, times, fast = false, ac, osc, gain;
@@ -11,8 +11,8 @@ const start = (i, after) => { jobs[i].due = clock + after; jobs[i].on = true; },
 const quiet = () => { tone = 0; led = false; };
 const sing = (t, n) => { tune = t; note = 0; times = n; start(PLAY, 0); };
 const press = () => {
-  if (state === 'IDLE') { state = 'CHOOSE'; min = 2; }
-  if (state === 'CHOOSE') { min = Math.min(min + 1, 5); sing(PIPS.slice(8), 1); start(DECIDE, 600); }
+  if (state === 'IDLE') { state = 'CHOOSE'; min = 0; }
+  if (state === 'CHOOSE') { min = Math.min(min + 1, 6); sing(PIP, 1); start(DECIDE, 600); }
   else if (state === 'ALARM') { stop(PLAY); quiet(); state = 'IDLE'; }
 };
 const jobs = [
@@ -21,7 +21,7 @@ const jobs = [
     if ((hist & 31) === 15) { held = 0; press(); }
     else if ((hist & 15) === 15 && held < 1000 && (held += 5) === 1000 && state === 'RUN') { stop(COUNT); stop(SHOW); state = 'IDLE'; sing(LONG, 1); }
     return 5; } },
-  { work() { state = 'RUN'; left = min * 60; start(COUNT, 400); sing(PIPS.slice((5 - min) * 2), 1); return 0; } },
+  { work() { state = 'RUN'; left = min * 60; start(COUNT, 400); sing(PIP, min); return 0; } },
   { work() { if (--left) return 1000; state = 'ALARM'; stop(SHOW); sing(CHARU, 3); return 0; } },
   { work() { if (led) { led = false; return --flashes ? 250 : 2000; } flashes ||= Math.ceil(left / 60); led = true; return 50; } },
   { work() {

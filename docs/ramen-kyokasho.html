@@ -2,12 +2,13 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ラーメンタイマーの教科書</title><link rel="stylesheet" href="style.css"></head><body>
 <header class="band y"><div class="in"><nav><a href="index.html">はじめ</a><a href="kyokasho.html">教科書</a><a href="code.html">プログラム</a><a href="ramen.html" aria-current=page>作例: ラーメンタイマー</a></nav><h1>ラーメンタイマーの教科書</h1><ul class="toc"><li><a href="#k1">1. できあがるもの</a></li><li><a href="#k2">2. つなぎ方と書き込み方</a></li><li><a href="#k3">3. 5 つの仕事</a></li><li><a href="#k4">4. 4 つの場面</a></li><li><a href="#k5">5. 何回押したかを数える</a></li><li><a href="#k6">6. 音を鳴らす</a></li><li><a href="#k7">7. 眠って電池を節約する</a></li><li><a href="#k8">8. 3 分が合わないとき</a></li><li><a href="#k9">9. 練習問題</a></li><li><a href="#k10">10. 練習の答え</a></li></ul></div></header><main class="band"><article class="book">
-<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つで、3 分・4 分・5 分のタイマーを作ります。「時間分割処理」を使った作例です。先に時間分割処理の教科書の 1〜4 章を読むと、分かりやすくなります。</p>
+<p>ボタン 1 つ、LED 1 つ、圧電スピーカー 1 つで、タイマーを作ります。<strong>押した回数が、そのまま分の数</strong>になります。「時間分割処理」を使った作例です。先に時間分割処理の教科書の 1〜4 章を読むと、分かりやすくなります。</p>
 <h2 id="k1">1. できあがるもの</h2>
-<div class="scroll"><table><thead><tr><th>操作</th><th>動き</th></tr></thead><tbody><tr><td>1 回押す</td><td>3 分</td></tr><tr><td>続けて 2 回押す</td><td>4 分</td></tr><tr><td>続けて 3 回押す</td><td>5 分</td></tr><tr><td>動いているときに 1 秒押しつづける</td><td>取り消し（ピーー）</td></tr><tr><td>チャルメラが鳴っているときに押す</td><td>音が止まる</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>操作</th><th>動き</th></tr></thead><tbody><tr><td>続けて 2 回押す</td><td>2 分</td></tr><tr><td>続けて 3 回押す</td><td>3 分</td></tr><tr><td>続けて 6 回押す</td><td>6 分</td></tr><tr><td>動いているときに 1 秒押しつづける</td><td>取り消し（ピーー）</td></tr><tr><td>チャルメラが鳴っているときに押す</td><td>音が止まる</td></tr></tbody></table></div>
+<p>1 分から 6 分まで選べます。6 回より多く押しても 6 分です。</p>
 <p>0.6 秒押さないと、時間が決まります。決まると「ピッ」が分の数だけ鳴ります。3 分なら 3 回です。耳で分かるので、画面はいりません。</p>
 <p>動いているあいだは、LED が<strong>残りの分の数だけ</strong>光って、2 秒休みます。</p>
-<div class="scroll"><table><thead><tr><th>残り</th><th>LED</th></tr></thead><tbody><tr><td>2 分より多い</td><td>3 回光る</td></tr><tr><td>1 分より多い、2 分まで</td><td>2 回光る</td></tr><tr><td>1 分まで</td><td>1 回光る</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>残り</th><th>LED</th></tr></thead><tbody><tr><td>2 分より多い、3 分まで</td><td>3 回光る</td></tr><tr><td>1 分より多い、2 分まで</td><td>2 回光る</td></tr><tr><td>1 分まで</td><td>1 回光る</td></tr></tbody></table></div>
 <h2 id="k2">2. つなぎ方と書き込み方</h2>
 <div class="scroll"><table><thead><tr><th>足</th><th>つなぐもの</th></tr></thead><tbody><tr><td>7、20</td><td>VCC（7 と 8 の間に 0.1µF）</td></tr><tr><td>8、22</td><td>GND</td></tr><tr><td>1</td><td>10kΩ を通して VCC</td></tr><tr><td>19</td><td>330Ω と LED を通して GND</td></tr><tr><td>4</td><td>ボタンを通して GND</td></tr><tr><td>14</td><td>圧電スピーカーを通して GND</td></tr></tbody></table></div>
 <p><code>ramen</code> フォルダで、次を実行します。書き込み器は HIDaspx です。</p>
@@ -29,7 +30,7 @@ make flash</code></pre>
 }</code></pre>
 <h2 id="k4">4. 4 つの場面</h2>
 <p>ボタンは 1 つなのに、意味は 4 つあります。同じ「押す」でも、<strong>今がどの場面か</strong>で意味を変えます。</p>
-<div class="scroll"><table><thead><tr><th>場面（<code>state</code>）</th><th>押すと</th><th>1 秒押しつづけると</th></tr></thead><tbody><tr><td><code>IDLE</code> 休み</td><td>3 分を選ぶ</td><td>—</td></tr><tr><td><code>CHOOSE</code> 選んでいる</td><td>1 分ふやす（5 分まで）</td><td>—</td></tr><tr><td><code>RUN</code> 動いている</td><td>何もしない</td><td>取り消し</td></tr><tr><td><code>ALARM</code> 鳴っている</td><td>音を止める</td><td>—</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>場面（<code>state</code>）</th><th>押すと</th><th>1 秒押しつづけると</th></tr></thead><tbody><tr><td><code>IDLE</code> 休み</td><td>1 分を選ぶ</td><td>—</td></tr><tr><td><code>CHOOSE</code> 選んでいる</td><td>1 分ふやす（6 分まで）</td><td>—</td></tr><tr><td><code>RUN</code> 動いている</td><td>何もしない</td><td>取り消し</td></tr><tr><td><code>ALARM</code> 鳴っている</td><td>音を止める</td><td>—</td></tr></tbody></table></div>
 <pre tabindex="0"><code>   IDLE ---押す---&gt; CHOOSE ---0.6 秒---&gt; RUN ---時間---&gt; ALARM
     ^                                     |               |
     +------------- 1 秒押しつづける ------+               |
@@ -60,6 +61,9 @@ make flash</code></pre>
 <p>眠り方は 2 つあります。</p>
 <div class="scroll"><table><thead><tr><th></th><th>いつ</th><th>時計</th><th>起きるきっかけ</th></tr></thead><tbody><tr><td>浅い眠り</td><td>タイマーが動いている間</td><td>動く</td><td>1 ミリ秒ごと</td></tr><tr><td>深い眠り</td><td>使っていないとき</td><td><strong>止まる</strong></td><td>ボタン</td></tr></tbody></table></div>
 <p>起きている仕事が 1 つもなくなったら、深く眠ります。深い眠りでは、電気をほとんど使いません。どのくらい減るかは、この作例ではまだ測っていません。</p>
+<p>どの足で起きるかは、自分で選びます。</p>
+<pre tabindex="0"><code>PCMSK2 = _BV(PCINT18);</code></pre>
+<p>この 1 行を忘れると、眠ったまま、ボタンを押しても起きません。</p>
 <p>ボタンの足が変わると、割り込みで起きます。そこで <code>watch_button</code> を起こし、ふつうに動きだします。</p>
 <h2 id="k8">8. 3 分が合わないとき</h2>
 <p>このマイコンの中の時計は、水晶ほど正確ではありません。買ったときのままだと、10% くらいずれることもあります。3 分なら 18 秒です。</p>

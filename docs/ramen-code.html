@@ -13,7 +13,7 @@
  *   14 (PB0) --- 圧電スピーカー --- GND
  *
  * 使い方
- *   1 回押す = 3 分、2 回 = 4 分、3 回 = 5 分（0.6 秒押さないと決まり）
+ *   押した回数が、分の数になる。2 回 = 2 分、3 回 = 3 分、6 分まで（0.6 秒押さないと決まり）
  *   決まると「ピッ」が分の数だけ鳴る（3 分なら 3 回）
  *   動いているあいだ、LED が残りの分の数だけ光る（残り 2 分 10 秒なら 3 回）
  *   1 秒押しつづける = 取り消し（ピーー）
@@ -40,6 +40,7 @@
 #endif
 
 #define MS_CLOCKS (F_CPU / 1000)    /* 1 ミリ秒のクロック数。時計がずれるときは、ここを直す */
+#define MAX_MINUTES 6              /* いちばん長い時間 */
 #define CLICK_MS 600                /* 次の 1 回を待つ時間 */
 #define HOLD_MS  1000               /* 取り消しの長押し */
 
@@ -132,6 +133,7 @@ static void sleep_until_button(void)
     set_sleep_mode(SLEEP_MODE_PWR_DOWN);
     cli();
     PCIFR  = _BV(PCIF2);                     /* 前の印を消してから */
+    PCMSK2 = _BV(PCINT18);                   /* ボタンの足（PD2）だけで起きる */
     PCICR  = _BV(PCIE2);
     if (bit_is_set(PIND, BUTTON)) {          /* もう押されていたら眠らない */
         sleep_enable();
@@ -174,11 +176,7 @@ typedef struct { uint8_t tone, len; } note_t;   /* 長さは 10 ミリ秒単位�
 #define MI   HZ(4032)                /* 圧電スピーカーがいちばんよく鳴る高さ */
 #define REST 0
 
-/* 分の数だけ鳴らすので、4 分なら 2 つ目、3 分なら 3 つ目の「ピッ」から始める */
-static const note_t PIPS[] PROGMEM = {
-    { MI, 8 }, { REST, 17 }, { MI, 8 }, { REST, 17 }, { MI, 8 }, { REST, 17 },
-    { MI, 8 }, { REST, 17 }, { MI, 8 }, { 0, 0 }
-};
+static const note_t PIP[] PROGMEM = { { MI, 8 }, { REST, 17 }, { 0, 0 } };
 static const note_t LONG_PIP[] PROGMEM = { { MI, 60 }, { 0, 0 } };
 static const note_t CHARUMERA[] PROGMEM = {
     { DO, 25 }, { RE, 25 }, { MI, 50 }, { RE, 25 }, { DO, 25 }, { REST, 100 },
@@ -204,7 +202,7 @@ static void stop_tune(void)
 
 /* ================= ラーメンタイマー ================= */
 static enum { IDLE, CHOOSE, RUN, ALARM } state;
-static uint8_t  minutes;             /* 3・4・5 */
+static uint8_t  minutes;             /* 1〜MAX_MINUTES */
 static uint16_t left_s;              /* 残りの秒 */
 static uint8_t  flashes;             /* この回に、あと何回光るか */
 
@@ -246,7 +244,7 @@ static uint16_t decide(void)
     state  = RUN;
     left_s = minutes * MINUTE;
     start_job(COUNT_DOWN, 1000 - CLICK_MS);  /* 最後に押した時から数える */
-    start_tune(&amp;PIPS[(5 - minutes) * 2], 1);
+    start_tune(PIP, minutes);                /* 分の数だけ「ピッ」 */
     return STOP;
 }
 
@@ -278,13 +276,13 @@ static void pressed(void)
     switch (state) {
     case IDLE:
         state   = CHOOSE;
-        minutes = 2;
+        minutes = 0;
         /* 下へ続く */
         __attribute__((fallthrough));
     case CHOOSE:
-        if (minutes &lt; 5)
+        if (minutes &lt; MAX_MINUTES)
             minutes++;
-        start_tune(&amp;PIPS[8], 1);             /* ピッ 1 回 */
+        start_tune(PIP, 1);
         start_job(DECIDE, CLICK_MS);
         break;
     case ALARM:
