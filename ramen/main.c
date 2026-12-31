@@ -319,8 +319,8 @@ static uint16_t watch_button(void)
         if (down_ms == HOLD_MS)
             held();
     }
-    /* 使っていなくて、ボタンも離れていたら、見るのをやめて眠る */
-    return (state == IDLE && history == 0) ? STOP : 5;
+    /* 使っていなくて、ボタンも離れていて、音も終わっていたら、見るのをやめて眠る */
+    return (state == IDLE && history == 0 && !jobs[PLAY].awake) ? STOP : 5;
 }
 
 int main(void)
